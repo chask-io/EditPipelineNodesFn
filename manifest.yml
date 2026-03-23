@@ -1,0 +1,58 @@
+function:
+  name: EditPipelineNodesFn
+  type: tool
+  runtime: python3.12
+  handler: handler.lambda_handler
+  description: |
+    Edits an existing pipeline by adding, updating, or removing nodes and edges.
+    Uses fetch-modify-save: gets current state, applies changes, saves full modified pipeline.
+    Removed nodes are archived (soft-delete). Always pass pipeline_id to identify which pipeline.
+  timeout: 30
+  memory_size: 512
+  layers:
+    - foundationMinimal
+    - foundationApi
+  parameters:
+    required:
+      - name: pipeline_id
+        type: string
+        description: ID of the pipeline to edit. Get this from the DesignPipelineFn response.
+    optional:
+      - name: nodes
+        type: array
+        description: |
+          Nodes to add or update. Each node object should have:
+          - id (number, required for updates): existing node ID
+          - title (string): node title/label
+          - description (string): what this node does
+          - node_type (string, default "custom"): node type
+          - position_x (number): x coordinate
+          - position_y (number): y coordinate
+          - functions (array of UUIDs, optional): lambda functions assigned
+          - widget_data (object, optional): widget configuration
+          For new nodes: omit id. For updates: include id of existing node.
+      - name: edges
+        type: array
+        description: |
+          Edges to add or update. Each edge object should have:
+          - id (number, required for updates): existing edge ID
+          - source (number): source node ID (NOT from_node_id)
+          - target (number): target node ID (NOT to_node_id)
+          - description (string, optional): edge label
+      - name: remove_node_ids
+        type: array
+        description: List of node IDs to remove (archived, not hard-deleted). Edges connected to removed nodes are also removed automatically.
+      - name: remove_edge_ids
+        type: array
+        description: List of edge IDs to remove
+      - name: title
+        type: string
+        description: New pipeline title
+      - name: description
+        type: string
+        description: New pipeline description
+  widget:
+    enabled: false
+  testing:
+    handles_files: false
+    produces_files: false
